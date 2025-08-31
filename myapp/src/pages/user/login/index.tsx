@@ -117,6 +117,20 @@ const Login: React.FC = () => {
             avatar: 'https://gw.alipayobjects.com/zos/antfincdn/XAosXuNZyF/BiazfanxmamNRoxxVxka.png',
             mobile: '13800138001'
           };
+        } else if (selectedRole === '张主任-心外科') {
+          userInfo = { 
+            name: '张主任', 
+            role: '心外科', 
+            avatar: 'https://gw.alipayobjects.com/zos/antfincdn/XAosXuNZyF/BiazfanxmamNRoxxVxka.png',
+            mobile: '13800138002'
+          };
+        } else if (selectedRole === '刘护士长-护理部') {
+          userInfo = { 
+            name: '刘护士长', 
+            role: '护理部', 
+            avatar: 'https://gw.alipayobjects.com/zos/antfincdn/XAosXuNZyF/BiazfanxmamNRoxxVxka.png',
+            mobile: '13800138003'
+          };
         } else {
           throw new Error('请选择有效的角色');
         }
@@ -277,6 +291,18 @@ const Login: React.FC = () => {
                   {
                     label: '李医生-心内科',
                     value: '李医生-心内科',
+                  },
+                  {
+                    label: '王护士-健康管理师',
+                    value: '王护士-健康管理师',
+                  },
+                  {
+                    label: '张主任-心外科',
+                    value: '张主任-心外科',
+                  },
+                  {
+                    label: '刘护士长-护理部',
+                    value: '刘护士长-护理部',
                   },
                 ]}
                 rules={[
