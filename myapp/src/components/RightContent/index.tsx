@@ -1,6 +1,7 @@
-import { Select } from 'antd';
-import { BankOutlined } from '@ant-design/icons';
+import { Select, Dropdown, Badge, Card, List, Avatar } from 'antd';
+import { BankOutlined, BellOutlined } from '@ant-design/icons';
 import React from 'react';
+import { systemNotifications } from '@/pages/dashboard/workplace/mock';
 
 const { Option } = Select;
 
@@ -23,6 +24,41 @@ export const InstitutionSelector: React.FC = () => {
 export const RightContent: React.FC = () => {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <Dropdown
+        placement="bottomRight"
+        trigger={['click']}
+        dropdownRender={() => (
+          <Card 
+            title="系统通知" 
+            style={{ width: 350, maxHeight: 400, overflow: 'auto' }}
+            extra={<a href="#">查看全部</a>}
+          >
+            <List
+              size="small"
+              dataSource={systemNotifications}
+              renderItem={(item) => (
+                <List.Item style={{ opacity: item.read ? 0.6 : 1 }}>
+                  <List.Item.Meta
+                    avatar={
+                      <Badge dot={!item.read}>
+                        <Avatar size="small" style={{ backgroundColor: item.type === 'success' ? '#52c41a' : item.type === 'warning' ? '#faad14' : '#1890ff' }}>
+                          {item.title[0]}
+                        </Avatar>
+                      </Badge>
+                    }
+                    title={<span style={{ fontSize: 14 }}>{item.title}</span>}
+                    description={<span style={{ color: '#999', fontSize: 12 }}>{item.time}</span>}
+                  />
+                </List.Item>
+              )}
+            />
+          </Card>
+        )}
+      >
+        <Badge count={systemNotifications.filter(n => !n.read).length} size="small">
+          <BellOutlined style={{ fontSize: 18, cursor: 'pointer' }} />
+        </Badge>
+      </Dropdown>
       <InstitutionSelector />
     </div>
   );

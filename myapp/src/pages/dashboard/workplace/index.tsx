@@ -1,5 +1,5 @@
 import { PageContainer } from '@ant-design/pro-components';
-import { useRequest } from '@umijs/max';
+import { useRequest, history } from '@umijs/max';
 import { 
   Avatar, 
   Card, 
@@ -12,7 +12,11 @@ import {
   Tag,
   Space,
   Button,
-  Alert
+  Alert,
+  Select,
+  DatePicker,
+  Dropdown,
+  Badge
 } from 'antd';
 import { 
   UserOutlined,
@@ -22,8 +26,11 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   ExclamationCircleOutlined,
-  RightOutlined
+  RightOutlined,
+  FilterOutlined,
+  BellOutlined
 } from '@ant-design/icons';
+import { Pie, Line } from '@ant-design/charts';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import type { FC } from 'react';
@@ -31,6 +38,7 @@ import type { CurrentUser } from './data.d';
 import { queryActivities, queryProjectNotice } from './service';
 import useStyles from './style.style';
 import { useModel } from '@umijs/max';
+import { aiTaskData, todayTodoData, bloodSugarTrendData, institutionFilterData, systemNotifications } from './mock';
 
 dayjs.extend(relativeTime);
 
@@ -45,45 +53,7 @@ const getRoleTitle = (role: string): string => {
   return roleMap[role] || '主治医师';
 };
 
-// 模拟今日待办数据
-const mockTodoList = [
-  {
-    id: '1',
-    patient: '王高南',
-    type: '一级预警',
-    description: '连续三夜睡眠心率异常',
-    priority: 'high',
-    time: '2小时前',
-  },
-  {
-    id: '2', 
-    patient: '李明华',
-    type: '用药提醒',
-    description: '阿司匹林服用依从性下降',
-    priority: 'medium',
-    time: '4小时前',
-  },
-  {
-    id: '3',
-    patient: '张晓红',
-    type: '复诊提醒',
-    description: '术后3个月复诊时间到期',
-    priority: 'low',
-    time: '1天前',
-  },
-];
 
-// 模拟AI任务数据
-const mockAITasks = {
-  total: 156,
-  completed: 142,
-  pending: 14,
-  abnormalDetected: 23,
-  level1Abnormal: 8,
-  level2Abnormal: 15,
-  complianceWarnings: 12,
-  dropoutRisk: 3,
-};
 
 const PageHeaderContent: FC<{
   currentUser: Partial<CurrentUser>;
@@ -155,227 +125,363 @@ const Workplace: FC = () => {
     );
   };
 
+  // 处理待办事项
+  const handleTodoAction = (patientId: string) => {
+    history.push(`/patient-management/${patientId}`);
+  };
+
+  // 准备环状图数据
+  const taskSendingPieData = [
+    { type: '已完成', value: aiTaskData.taskSending.completed },
+    { type: '未完成', value: aiTaskData.taskSending.pending },
+  ];
+
+  const abnormalDetectionPieData = [
+    { type: '一级异常', value: aiTaskData.abnormalDetection.level1Abnormal },
+    { type: '二级异常', value: aiTaskData.abnormalDetection.level2Abnormal },
+    { type: '正常', value: aiTaskData.abnormalDetection.normal },
+  ];
+
+  const complianceWarningPieData = [
+    { type: '高风险', value: aiTaskData.complianceWarning.highRisk },
+    { type: '中风险', value: aiTaskData.complianceWarning.mediumRisk },
+    { type: '低风险', value: aiTaskData.complianceWarning.lowRisk },
+  ];
+
+  // 基础环状图配置
+  const basePieConfig = {
+    angleField: 'value',
+    colorField: 'type',
+    radius: 0.8,
+    innerRadius: 0.6,
+    label: {
+      type: 'inner',
+      offset: '-30%',
+      content: ({ percent }: any) => `${(percent * 100).toFixed(0)}%`,
+      style: {
+        fontSize: 14,
+        textAlign: 'center',
+      },
+    },
+    interactions: [{ type: 'element-active' }],
+    legend: {
+      position: 'bottom' as const,
+    },
+    height: 200,
+  };
+
+  // AI任务发送情况图表配置
+  const taskSendingConfig = {
+    ...basePieConfig,
+    tooltip: {
+      formatter: (datum: any) => {
+        return {
+          name: datum.type,
+          value: `${datum.value}`,
+        };
+      },
+    },
+  };
+
+  // AI异常识别情况图表配置
+  const abnormalDetectionConfig = {
+    ...basePieConfig,
+    tooltip: {
+      formatter: (datum: any) => {
+        return {
+          name: datum.type,
+          value: `${datum.value}例`,
+        };
+      },
+    },
+  };
+
+  // AI依从性预警情况图表配置
+  const complianceWarningConfig = {
+    ...basePieConfig,
+    tooltip: {
+      formatter: (datum: any) => {
+        return {
+          name: datum.type,
+          value: `${datum.value}人`,
+        };
+      },
+    },
+  };
+
   return (
     <PageContainer
       content={
         <PageHeaderContent
-          currentUser={currentUser || {
+          currentUser={(currentUser || {
             name: '李医生',
             avatar: 'https://gw.alipayobjects.com/zos/antfincdn/XAosXuNZyF/BiazfanxmamNRoxxVxka.png',
             title: '北京协和医院心内科 | 主治医师',
-          }}
+          }) as Partial<CurrentUser>}
         />
       }
     >
+      {/* 机构筛选栏 */}
+      <Card style={{ marginBottom: 24 }} bodyStyle={{ padding: '16px 24px' }}>
+        <Row align="middle" justify="space-between">
+          <Col>
+            <Space size="large">
+              <span style={{ fontSize: '16px', fontWeight: 'bold' }}>
+                {institutionFilterData.currentInstitution}
+              </span>
+            </Space>
+          </Col>
+          <Col>
+            <Space size="middle">
+              <span>项目：{institutionFilterData.project}</span>
+              <span>运行时间：{institutionFilterData.timeRange}</span>
+              <span>项目总人数：<strong>{institutionFilterData.totalPatients}人</strong></span>
+              <span>研究组人数：<strong>{institutionFilterData.researchGroups}人</strong></span>
+              <Button icon={<FilterOutlined />} type="link">筛选</Button>
+            </Space>
+          </Col>
+        </Row>
+      </Card>
+
       <Row gutter={24}>
         <Col xl={16} lg={24} md={24} sm={24} xs={24}>
-          {/* AI任务总览 */}
+          {/* 任务运行模块 */}
           <Card
-            className={styles.projectList}
             style={{ marginBottom: 24 }}
-            title="AI任务总览"
+            title="任务运行"
             bordered={false}
             extra={<a href="/dashboard/analysis">查看详情</a>}
           >
-            <Row gutter={[16, 16]}>
+            <Row gutter={[24, 24]}>
               <Col xs={24} sm={8}>
-                <Card size="small">
-                  <Statistic
-                    title="AI任务发送情况"
-                    value={mockAITasks.completed}
-                    suffix={`/ ${mockAITasks.total}`}
-                    prefix={<CheckCircleOutlined />}
-                    valueStyle={{ color: '#52c41a' }}
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <h4 style={{ marginBottom: 16 }}>AI任务发送情况</h4>
+                  <Pie 
+                    {...taskSendingConfig} 
+                    data={taskSendingPieData}
+                    color={['#52c41a', '#ff7875']}
                   />
-                  <Progress 
-                    percent={Math.round((mockAITasks.completed / mockAITasks.total) * 100)} 
-                    size="small" 
-                    showInfo={false}
-                    strokeColor="#52c41a"
-                  />
-                </Card>
-              </Col>
-              <Col xs={24} sm={8}>
-                <Card size="small">
-                  <Statistic
-                    title="AI异常识别"
-                    value={mockAITasks.abnormalDetected}
-                    prefix={<AlertOutlined />}
-                    valueStyle={{ color: '#fa541c' }}
-                    suffix="例"
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <Tag color="red">一级异常: {mockAITasks.level1Abnormal}</Tag>
-                    <Tag color="orange">二级异常: {mockAITasks.level2Abnormal}</Tag>
+                  <div style={{ marginTop: 16 }}>
+                    <Statistic
+                      value={aiTaskData.taskSending.completionRate}
+                      suffix="%"
+                      valueStyle={{ color: '#52c41a', fontSize: '20px' }}
+                    />
+                    <div style={{ color: '#666', fontSize: '12px' }}>
+                      完成率 ({aiTaskData.taskSending.completed}/{aiTaskData.taskSending.total})
+                    </div>
                   </div>
                 </Card>
               </Col>
               <Col xs={24} sm={8}>
-                <Card size="small">
-                  <Statistic
-                    title="依从性预警"
-                    value={mockAITasks.complianceWarnings}
-                    prefix={<ExclamationCircleOutlined />}
-                    valueStyle={{ color: '#faad14' }}
-                    suffix="人"
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <h4 style={{ marginBottom: 16 }}>AI异常识别情况</h4>
+                  <Pie 
+                    {...abnormalDetectionConfig} 
+                    data={abnormalDetectionPieData}
+                    color={['#ff4d4f', '#faad14', '#52c41a']}
                   />
-                  <div style={{ marginTop: 8 }}>
-                    <Tag color="volcano">脱落风险: {mockAITasks.dropoutRisk}人</Tag>
+                  <div style={{ marginTop: 16 }}>
+                    <Statistic
+                      value={aiTaskData.abnormalDetection.level1Abnormal + aiTaskData.abnormalDetection.level2Abnormal}
+                      suffix="例"
+                      valueStyle={{ color: '#fa541c', fontSize: '20px' }}
+                    />
+                    <div style={{ color: '#666', fontSize: '12px' }}>
+                      异常检出 (总计{aiTaskData.abnormalDetection.total}例)
+                    </div>
+                  </div>
+                </Card>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <h4 style={{ marginBottom: 16 }}>AI依从性预警情况</h4>
+                  <Pie 
+                    {...complianceWarningConfig} 
+                    data={complianceWarningPieData}
+                    color={['#ff4d4f', '#faad14', '#52c41a']}
+                  />
+                  <div style={{ marginTop: 16 }}>
+                    <Statistic
+                      value={aiTaskData.complianceWarning.highRisk + aiTaskData.complianceWarning.mediumRisk}
+                      suffix="人"
+                      valueStyle={{ color: '#faad14', fontSize: '20px' }}
+                    />
+                    <div style={{ color: '#666', fontSize: '12px' }}>
+                      预警人数 (总计{aiTaskData.complianceWarning.total}人)
+                    </div>
                   </div>
                 </Card>
               </Col>
             </Row>
           </Card>
 
-          {/* 今日待办 */}
-          <Card
-            className={styles.activeCard}
-            title="今日待办"
-            extra={<a href="/patient-management">查看全部</a>}
-            bordered={false}
-          >
-            <List
-              size="large"
-              dataSource={mockTodoList}
-              renderItem={(item) => (
-                <List.Item
-                  key={item.id}
-                  actions={[
-                    <Button type="link" icon={<RightOutlined />}>
-                      处理
-                    </Button>
-                  ]}
-                >
-                  <List.Item.Meta
-                    avatar={
-                      <Avatar 
-                        style={{ 
-                          backgroundColor: item.priority === 'high' ? '#ff4d4f' : 
-                                          item.priority === 'medium' ? '#faad14' : '#52c41a'
-                        }}
-                      >
-                        {item.patient[0]}
-                      </Avatar>
-                    }
-                    title={
-                      <Space>
-                        <span>{item.patient}</span>
-                        <Tag color={
-                          item.priority === 'high' ? 'red' : 
-                          item.priority === 'medium' ? 'orange' : 'blue'
-                        }>
-                          {item.type}
-                        </Tag>
-                      </Space>
-                    }
-                    description={
-                      <div>
-                        <div>{item.description}</div>
-                        <span style={{ color: '#999', fontSize: '12px' }}>{item.time}</span>
-                      </div>
-                    }
-                  />
-                </List.Item>
-              )}
-            />
-          </Card>
-        </Col>
-        
-        <Col xl={8} lg={24} md={24} sm={24} xs={24}>
           {/* 管理成效 */}
           <Card
-            style={{ marginBottom: 24 }}
             title="管理成效"
             bordered={false}
           >
-            <div style={{ marginBottom: 16 }}>
-              <Statistic
-                title="平均血压控制率"
-                value={87.5}
-                suffix="%"
-                valueStyle={{ color: '#52c41a' }}
+            <div style={{ marginBottom: 24 }}>
+              <h4 style={{ marginBottom: 16 }}>平均空腹血糖趋势</h4>
+              <Line
+                data={bloodSugarTrendData}
+                xField="date"
+                yField="value"
+                height={200}
+                smooth={true}
+                color="#1890ff"
+                point={{
+                  size: 3,
+                  shape: 'circle',
+                }}
+                xAxis={{
+                  type: 'time',
+                  tickCount: 5,
+                }}
+                yAxis={{
+                  title: {
+                    text: '血糖值 (mmol/L)',
+                  },
+                  min: 5.5,
+                  max: 7.5,
+                }}
+                tooltip={{
+                  formatter: (datum: any) => {
+                    return {
+                      name: datum.date,
+                      value: `${datum.value}`,
+                    };
+                  },
+                }}
               />
-              <Progress percent={87.5} size="small" showInfo={false} strokeColor="#52c41a" />
             </div>
-            <div style={{ marginBottom: 16 }}>
-              <Statistic
-                title="用药依从性"
-                value={92.3}
-                suffix="%"
-                valueStyle={{ color: '#1890ff' }}
-              />
-              <Progress percent={92.3} size="small" showInfo={false} strokeColor="#1890ff" />
-            </div>
-            <div>
-              <Statistic
-                title="再入院率降低"
-                value={23.8}
-                suffix="%"
-                valueStyle={{ color: '#722ed1' }}
-              />
-              <Progress percent={23.8} size="small" showInfo={false} strokeColor="#722ed1" />
-            </div>
-          </Card>
-
-          {/* 系统通知 */}
-          <Card
-            bodyStyle={{ paddingTop: 12, paddingBottom: 12 }}
-            bordered={false}
-            title="系统通知"
-          >
-            <div className={styles.members}>
-              <Row gutter={48}>
-                <Col span={24}>
-                  <Timeline
-                    size="small"
-                    items={[
-                      {
-                        color: 'blue',
-                        children: (
-                          <div>
-                            <div>系统升级完成</div>
-                            <div style={{ fontSize: '12px', color: '#999' }}>2小时前</div>
-                          </div>
-                        ),
-                      },
-                      {
-                        color: 'green',
-                        children: (
-                          <div>
-                            <div>新增AI预警算法</div>
-                            <div style={{ fontSize: '12px', color: '#999' }}>1天前</div>
-                          </div>
-                        ),
-                      },
-                      {
-                        color: 'red',
-                        children: (
-                          <div>
-                            <div>数据备份完成</div>
-                            <div style={{ fontSize: '12px', color: '#999' }}>3天前</div>
-                          </div>
-                        ),
-                      },
-                    ]}
+            
+            <Row gutter={16}>
+              <Col span={8}>
+                <div style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="平均血压控制率"
+                    value={87.5}
+                    suffix="%"
+                    valueStyle={{ color: '#52c41a' }}
                   />
-                </Col>
-              </Row>
-            </div>
+                  <Progress percent={87.5} size="small" showInfo={false} strokeColor="#52c41a" />
+                </div>
+              </Col>
+              <Col span={8}>
+                <div style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="用药依从性"
+                    value={92.3}
+                    suffix="%"
+                    valueStyle={{ color: '#1890ff' }}
+                  />
+                  <Progress percent={92.3} size="small" showInfo={false} strokeColor="#1890ff" />
+                </div>
+              </Col>
+              <Col span={8}>
+                <div style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="再入院率降低"
+                    value={23.8}
+                    suffix="%"
+                    valueStyle={{ color: '#722ed1' }}
+                  />
+                  <Progress percent={23.8} size="small" showInfo={false} strokeColor="#722ed1" />
+                </div>
+              </Col>
+            </Row>
           </Card>
-
-          {/* 快速操作 */}
-          <Card title="快速操作" bordered={false}>
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <Button type="primary" block icon={<UserOutlined />}>
-                添加新患者
-              </Button>
-              <Button block icon={<TeamOutlined />}>
-                患者分组管理
-              </Button>
-              <Button block icon={<HeartOutlined />}>
-                生成康复方案
-              </Button>
-            </Space>
+        </Col>
+        
+        <Col xl={8} lg={24} md={24} sm={24} xs={24} style={{ minWidth: '350px' }}>
+          {/* 今日待办 */}
+          <Card
+            title="今日待办"
+            extra={<a href="/patient-management">查看全部</a>}
+            bordered={false}
+            style={{ height: 'fit-content', minWidth: '320px' }}
+          >
+            <List
+              size="large"
+              dataSource={todayTodoData}
+              renderItem={(item) => (
+                <List.Item
+                  key={item.id}
+                  style={{ 
+                    minWidth: '280px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '12px 0'
+                  }}
+                >
+                  <div style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    flex: 1,
+                    minWidth: 0 // 允许内容收缩
+                  }}>
+                    <Avatar 
+                      style={{ 
+                        backgroundColor: item.priority === 'high' ? '#ff4d4f' : 
+                                        item.priority === 'medium' ? '#faad14' : '#52c41a',
+                        marginRight: '12px',
+                        flexShrink: 0 // 头像不收缩
+                      }}
+                    >
+                      {item.patientName[0]}
+                    </Avatar>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        flexWrap: 'nowrap',
+                        marginBottom: '4px'
+                      }}>
+                        <span style={{ 
+                          fontWeight: 'bold', 
+                          whiteSpace: 'nowrap',
+                          marginRight: '8px'
+                        }}>
+                          {item.patientName}
+                        </span>
+                        <Tag color="blue" style={{ 
+                          whiteSpace: 'nowrap',
+                          marginRight: '4px'
+                        }}>
+                          {item.group}
+                        </Tag>
+                        <Tag 
+                          color={
+                            item.priority === 'high' ? 'red' : 
+                            item.priority === 'medium' ? 'orange' : 'green'
+                          }
+                          style={{ whiteSpace: 'nowrap' }}
+                        >
+                          {item.abnormalType}
+                        </Tag>
+                      </div>
+                      <div>
+                        <span style={{ color: '#999', fontSize: '12px' }}>{item.time}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <Button 
+                    type="primary" 
+                    size="small"
+                    onClick={() => handleTodoAction(item.patientId)}
+                    style={{ 
+                      whiteSpace: 'nowrap',
+                      marginLeft: '12px',
+                      flexShrink: 0 // 按钮不收缩
+                    }}
+                  >
+                    处理
+                  </Button>
+                </List.Item>
+              )}
+            />
           </Card>
         </Col>
       </Row>
