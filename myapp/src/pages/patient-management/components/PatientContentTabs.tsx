@@ -1,14 +1,16 @@
 import React from 'react';
-import { Card, Button, Row, Col, Space } from 'antd';
+import { Card, Button, Row, Col, Space, Typography } from 'antd';
+
+const { Text } = Typography;
 import {
   FileTextOutlined,
   MonitorOutlined,
   BookOutlined
 } from '@ant-design/icons';
-import ManagementTab from './ManagementTab';
-import HealthTab from './HealthTab';
-import MedicalTab from './MedicalTab';
-import EducationTab from './EducationTab';
+import ManagementTab from '../../patient-detail/components/ManagementTab';
+import HealthTab from '../../patient-detail/components/HealthTab';
+import MedicalTab from '../../patient-detail/components/MedicalTab';
+import EducationTab from '../../patient-detail/components/EducationTab';
 
 interface Patient {
   id: string;
@@ -92,12 +94,32 @@ const PatientContentTabs: React.FC<PatientContentTabsProps> = ({
   return (
     <div style={{
       height: '100%',
+      width: '30%',
+
+
       display: 'flex',
       flexDirection: 'column',
-      overflow: 'hidden'
+      backgroundColor: '#fafafa',
+      borderLeft: '1px solid #f0f0f0'
     }}>
+      {/* 头部标题 */}
+      <div style={{
+        padding: '16px',
+        backgroundColor: 'white',
+        borderBottom: '1px solid #f0f0f0',
+        borderTop: '1px solid #f0f0f0'
+      }}>
+        <Typography.Title level={5} style={{ margin: 0 }}>
+          患者详情
+        </Typography.Title>
+      </div>
+
       {/* 选项按钮组 */}
-      <Card size="small" style={{ marginBottom: 16, flexShrink: 0 }}>
+      <div style={{
+        padding: '16px',
+        backgroundColor: 'white',
+        borderBottom: '1px solid #f0f0f0'
+      }}>
         <Row gutter={[8, 8]}>
           {tabItems.map(tab => (
             <Col key={tab.key} xs={12} sm={6}>
@@ -112,7 +134,8 @@ const PatientContentTabs: React.FC<PatientContentTabsProps> = ({
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  gap: '4px'
+                  gap: '4px',
+                  borderRadius: '6px'
                 }}
               >
                 <span style={{ fontSize: '12px' }}>{tab.label}</span>
@@ -120,15 +143,29 @@ const PatientContentTabs: React.FC<PatientContentTabsProps> = ({
             </Col>
           ))}
         </Row>
-      </Card>
+      </div>
 
       {/* 内容区域 - 带滚动条 */}
       <div style={{
         flex: 1,
         overflow: 'auto',
-        padding: '0 2px'
+        backgroundColor: 'white',
+        borderBottom: '1px solid #f0f0f0'
       }}>
-        {currentTab?.content}
+        <div style={{ padding: '16px' }}>
+          {currentTab?.content}
+        </div>
+      </div>
+
+      {/* 底部信息 */}
+      <div style={{
+        padding: '12px 16px',
+        backgroundColor: 'white',
+        borderTop: '1px solid #f0f0f0'
+      }}>
+        <Text type="secondary" style={{ fontSize: '12px' }}>
+          最后更新: {new Date().toLocaleString('zh-CN')}
+        </Text>
       </div>
     </div>
   );

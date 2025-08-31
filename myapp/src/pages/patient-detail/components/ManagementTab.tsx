@@ -12,6 +12,12 @@ interface Patient {
   managementPlan: {
     items: ManagementPlanItem[];
   };
+  aiReminder?: {
+    type: 'success' | 'info' | 'warning' | 'error';
+    message: string;
+    description: string;
+    showIcon: boolean;
+  };
 }
 
 interface ManagementTabProps {
@@ -23,14 +29,16 @@ const ManagementTab: React.FC<ManagementTabProps> = ({ patient }) => {
     <Card>
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={24}>
-          <Card title="AI助手提醒" size="small" style={{ marginBottom: 16 }}>
-            <Alert
-              message="患者连续3天夜间平均心率分别为90, 92, 95次/分，高于预警阈值"
-              description="建议：1. 增加一次动态心电图监测；2. 调整晚间用药剂量；3. 推送睡眠管理教育文章"
-              type="info"
-              showIcon
-            />
-          </Card>
+          {patient.aiReminder && (
+            <Card title="AI助手提醒" size="small" style={{ marginBottom: 16 }}>
+              <Alert
+                message={patient.aiReminder.message}
+                description={patient.aiReminder.description}
+                type={patient.aiReminder.type}
+                showIcon={patient.aiReminder.showIcon}
+              />
+            </Card>
+          )}
 
           <Card title="管理方案" size="small">
             <List

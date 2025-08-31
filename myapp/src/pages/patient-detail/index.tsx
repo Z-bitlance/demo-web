@@ -29,14 +29,14 @@ import {
 } from '@ant-design/icons';
 import { useParams, useNavigate } from '@umijs/max';
 import React, { useState } from 'react';
-import PatientContentTabs from './components/PatientContentTabs';
+import PatientContentTabs from '../patient-management/components/PatientContentTabs';
 import PatientInfoAndChat from './components/PatientInfoAndChat';
 import { Patient } from './types';
 
 
 
 // 模拟患者详情数据
-const mockPatientDetail: Patient = {
+const patient = {
   id: '1',
   name: '王高南',
   age: 58,
