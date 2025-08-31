@@ -76,6 +76,8 @@ export type CurrentUser = {
   geographic: GeographicType;
   address: string;
   phone: string;
+  role?: string;
+  mobile?: string;
 };
 
 export type Member = {

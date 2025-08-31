@@ -30,8 +30,20 @@ import type { FC } from 'react';
 import type { CurrentUser } from './data.d';
 import { queryActivities, queryProjectNotice } from './service';
 import useStyles from './style.style';
+import { useModel } from '@umijs/max';
 
 dayjs.extend(relativeTime);
+
+// 根据角色获取职称
+const getRoleTitle = (role: string): string => {
+  const roleMap: Record<string, string> = {
+    '心内科': '主治医师',
+    '心外科': '主任医师',
+    '健康管理师': '健康管理师',
+    '护理部': '护士长',
+  };
+  return roleMap[role] || '主治医师';
+};
 
 // 模拟今日待办数据
 const mockTodoList = [
@@ -93,7 +105,7 @@ const PageHeaderContent: FC<{
           早安，{currentUser.name || '李医生'}，祝你开心每一天！
         </div>
         <div>
-          {currentUser.title || '北京协和医院心内科 | 主治医师'}
+          {currentUser.role ? `北京协和医院${currentUser.role} | ${getRoleTitle(currentUser.role)}` : '北京协和医院心内科 | 主治医师'}
         </div>
         <div style={{ marginTop: 8 }}>
           今日在管患者：<span style={{ color: '#1890ff', fontWeight: 'bold' }}>128人</span>
@@ -106,6 +118,8 @@ const PageHeaderContent: FC<{
 
 const Workplace: FC = () => {
   const { styles } = useStyles();
+  const { initialState } = useModel('@@initialState');
+  const currentUser = initialState?.currentUser;
   
   const { data: projectNotice, loading: projectLoading } = useRequest(queryProjectNotice);
   const { data: activities, loading: activitiesLoading } = useRequest(queryActivities);
@@ -145,7 +159,7 @@ const Workplace: FC = () => {
     <PageContainer
       content={
         <PageHeaderContent
-          currentUser={{
+          currentUser={currentUser || {
             name: '李医生',
             avatar: 'https://gw.alipayobjects.com/zos/antfincdn/XAosXuNZyF/BiazfanxmamNRoxxVxka.png',
             title: '北京协和医院心内科 | 主治医师',
